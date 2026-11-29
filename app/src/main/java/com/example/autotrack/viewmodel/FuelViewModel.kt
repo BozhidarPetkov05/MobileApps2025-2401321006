@@ -11,10 +11,14 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-class FuelViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = AppDatabase.getDatabase(application)
-    private val fuelRepository = FuelRepository(database.fuelRecordDao())
-    private val preferencesManager = PreferencesManager(application)
+class FuelViewModel @JvmOverloads constructor(
+    application: Application,
+    private val fuelRepository: FuelRepository = FuelRepository(AppDatabase.getDatabase(application).fuelRecordDao()),
+    private val preferencesManager: PreferencesManager = PreferencesManager(application),
+    private val carDao: com.example.autotrack.data.database.dao.CarDao = AppDatabase.getDatabase(application).carDao(),
+    private val fuelRecordDao: com.example.autotrack.data.database.dao.FuelRecordDao = AppDatabase.getDatabase(application).fuelRecordDao(),
+    private val maintenanceDao: com.example.autotrack.data.database.dao.MaintenanceDao = AppDatabase.getDatabase(application).maintenanceDao()
+) : AndroidViewModel(application) {
 
     val selectedCarId: StateFlow<Int?> = preferencesManager.selectedCarId
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -35,17 +39,17 @@ class FuelViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun updateCarMileageIfNeeded(carId: Int) {
-        val car = database.carDao().getCarById(carId) ?: return
-        val fuelRecords = database.fuelRecordDao().getFuelRecordsList(carId)
-        val maintenanceRecords = database.maintenanceDao().getMaintenanceList(carId)
+        val car = carDao.getCarById(carId) ?: return
+        val fuelRecordsList = fuelRecordDao.getFuelRecordsList(carId)
+        val maintenanceRecords = maintenanceDao.getMaintenanceList(carId)
 
-        val maxFuelOdom = fuelRecords.maxOfOrNull { it.odometer } ?: 0
+        val maxFuelOdom = fuelRecordsList.maxOfOrNull { it.odometer } ?: 0
         val maxMaintOdom = maintenanceRecords.maxOfOrNull { it.odometer } ?: 0
         val highestOdom = maxOf(car.mileage, maxFuelOdom, maxMaintOdom)
 
         if (highestOdom > car.mileage) {
             val updatedCar = car.copy(mileage = highestOdom)
-            database.carDao().updateCar(updatedCar)
+            carDao.updateCar(updatedCar)
         }
     }
 

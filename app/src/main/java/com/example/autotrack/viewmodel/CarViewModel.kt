@@ -13,10 +13,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class CarViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = AppDatabase.getDatabase(application)
-    private val carRepository = CarRepository(database.carDao())
-    private val preferencesManager = PreferencesManager(application)
+class CarViewModel @JvmOverloads constructor(
+    application: Application,
+    private val carRepository: CarRepository = CarRepository(AppDatabase.getDatabase(application).carDao()),
+    private val preferencesManager: PreferencesManager = PreferencesManager(application)
+) : AndroidViewModel(application) {
 
     val cars: StateFlow<List<Car>> = carRepository.allCars
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

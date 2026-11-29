@@ -14,11 +14,15 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
-class MaintenanceViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = AppDatabase.getDatabase(application)
-    private val maintenanceRepository = MaintenanceRepository(database.maintenanceDao())
-    private val reminderRepository = ReminderRepository(database.reminderDao())
-    private val preferencesManager = PreferencesManager(application)
+class MaintenanceViewModel @JvmOverloads constructor(
+    application: Application,
+    private val maintenanceRepository: MaintenanceRepository = MaintenanceRepository(AppDatabase.getDatabase(application).maintenanceDao()),
+    private val reminderRepository: ReminderRepository = ReminderRepository(AppDatabase.getDatabase(application).reminderDao()),
+    private val preferencesManager: PreferencesManager = PreferencesManager(application),
+    private val carDao: com.example.autotrack.data.database.dao.CarDao = AppDatabase.getDatabase(application).carDao(),
+    private val fuelRecordDao: com.example.autotrack.data.database.dao.FuelRecordDao = AppDatabase.getDatabase(application).fuelRecordDao(),
+    private val maintenanceDao: com.example.autotrack.data.database.dao.MaintenanceDao = AppDatabase.getDatabase(application).maintenanceDao()
+) : AndroidViewModel(application) {
 
     val selectedCarId: StateFlow<Int?> = preferencesManager.selectedCarId
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
@@ -49,9 +53,9 @@ class MaintenanceViewModel(application: Application) : AndroidViewModel(applicat
     suspend fun getReminderById(id: Int): Reminder? = reminderRepository.getReminderById(id)
 
     private suspend fun updateCarMileageIfNeeded(carId: Int) {
-        val car = database.carDao().getCarById(carId) ?: return
-        val fuelRecords = database.fuelRecordDao().getFuelRecordsList(carId)
-        val maintenanceRecords = database.maintenanceDao().getMaintenanceList(carId)
+        val car = carDao.getCarById(carId) ?: return
+        val fuelRecords = fuelRecordDao.getFuelRecordsList(carId)
+        val maintenanceRecords = maintenanceDao.getMaintenanceList(carId)
 
         val maxFuelOdom = fuelRecords.maxOfOrNull { it.odometer } ?: 0
         val maxMaintOdom = maintenanceRecords.maxOfOrNull { it.odometer } ?: 0
@@ -59,7 +63,7 @@ class MaintenanceViewModel(application: Application) : AndroidViewModel(applicat
 
         if (highestOdom > car.mileage) {
             val updatedCar = car.copy(mileage = highestOdom)
-            database.carDao().updateCar(updatedCar)
+            carDao.updateCar(updatedCar)
         }
     }
 

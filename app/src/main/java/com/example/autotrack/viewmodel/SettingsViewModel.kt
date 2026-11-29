@@ -11,9 +11,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class SettingsViewModel(application: Application) : AndroidViewModel(application) {
-    private val authRepository = AuthRepository()
-    private val preferencesManager = PreferencesManager(application)
+class SettingsViewModel @JvmOverloads constructor(
+    application: Application,
+    private val authRepository: AuthRepository = AuthRepository(),
+    private val preferencesManager: PreferencesManager = PreferencesManager(application)
+) : AndroidViewModel(application) {
 
     val currentUser: FirebaseUser?
         get() = authRepository.getCurrentUser()

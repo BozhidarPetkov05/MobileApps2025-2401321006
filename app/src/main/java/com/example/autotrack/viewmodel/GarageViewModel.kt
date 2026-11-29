@@ -11,9 +11,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class GarageViewModel(application: Application) : AndroidViewModel(application) {
-    private val database = AppDatabase.getDatabase(application)
-    private val carRepository = CarRepository(database.carDao())
+class GarageViewModel @JvmOverloads constructor(
+    application: Application,
+    private val carRepository: CarRepository = CarRepository(AppDatabase.getDatabase(application).carDao())
+) : AndroidViewModel(application) {
 
     val cars: StateFlow<List<Car>> = carRepository.allCars
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
